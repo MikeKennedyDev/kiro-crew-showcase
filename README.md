@@ -19,9 +19,8 @@ Builders write code on a feature branch. A reviewer reads the diff. The lead kee
 | watcher | Reviewer | [watcher](docs/bots/watcher.md) |
 | presley | Showcase and portfolio | [presley](docs/bots/presley.md) |
 
-App: not yet assigned.
 
-Also on the crew: debbie, ryan-anderson.
+Also on the crew: debbie (Builder, front end), ryan (Reviewer, the only bot that opens pull requests), ingrid (Builder, CI/CD and infra).
 
 ## Diagram
 ![Crew diagram](diagram/crew.svg)
