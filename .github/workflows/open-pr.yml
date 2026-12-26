@@ -1,0 +1,46 @@
+# Opens a pull request when a ready/** branch is pushed. Never merges, never approves,
+# never enables auto-merge. Push trigger only: no pull_request, no fork triggers.
+# Needs repo setting: Settings > Actions > General > "Allow GitHub Actions to create
+# and approve pull requests". Private repos on the free plan may block it.
+name: open-pr
+
+on:
+  push:
+    branches: ['ready/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: open-pr-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open PR if none exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          BASE: main
+        run: |
+          set -euo pipefail
+          existing=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq 'length')
+          if [ "$existing" != "0" ]; then
+            echo "PR for $BRANCH already exists; skipping."
+            exit 0
+          fi
+          msg=$(gh api "repos/$GH_REPO/commits/$SHA" --jq .commit.message)
+          subject=$(printf '%s\n' "$msg" | head -n1)
+          {
+            printf 'Branch: `%s` (commit %s)\n\n' "$BRANCH" "${SHA:0:7}"
+            printf 'Opened by the open-pr workflow after review. Review thread: %s-%s\n\n' "${GH_REPO#*/}" "${BRANCH#ready/}"
+            printf '%s\n' "$msg"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$BASE" --head "$BRANCH" \
+            --title "${BRANCH#ready/}: $subject" --body-file "$RUNNER_TEMP/body.md"
